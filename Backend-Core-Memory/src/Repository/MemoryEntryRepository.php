@@ -16,28 +16,47 @@ class MemoryEntryRepository extends ServiceEntityRepository
         parent::__construct($registry, MemoryEntry::class);
     }
 
-//    /**
-//     * @return MemoryEntry[] Returns an array of MemoryEntry objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('m')
-//            ->andWhere('m.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('m.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
+    /**
+     * Chronological list, optionally narrowed by free text, type and date range.
+     *
+     * @param array{q?: ?string, type?: ?int, from?: ?\DateTimeImmutable, to?: ?\DateTimeImmutable} $filters
+     *
+     * @return list<MemoryEntry>
+     */
+    public function search(array $filters = []): array
+    {
+        $qb = $this->createQueryBuilder('e')
+            ->leftJoin('e.type', 't')
+            ->addSelect('t')
+            ->orderBy('e.dateStart', 'ASC')
+            ->addOrderBy('e.id', 'ASC');
 
-//    public function findOneBySomeField($value): ?MemoryEntry
-//    {
-//        return $this->createQueryBuilder('m')
-//            ->andWhere('m.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
+        if (!empty($filters['type'])) {
+            $qb->andWhere('t.id = :type')->setParameter('type', $filters['type']);
+        }
+        if (!empty($filters['from'])) {
+            $qb->andWhere('COALESCE(e.dateEnd, e.dateStart) >= :from')->setParameter('from', $filters['from']);
+        }
+        if (!empty($filters['to'])) {
+            $qb->andWhere('e.dateStart <= :to')->setParameter('to', $filters['to']);
+        }
+
+        $entries = $qb->getQuery()->getResult();
+
+        // Text search runs in PHP: it has to look inside the JSON tag and people lists and be
+        // Unicode case-insensitive, neither of which is portable across databases.
+        $q = mb_strtolower(trim((string) ($filters['q'] ?? '')));
+        if ('' === $q) {
+            return $entries;
+        }
+
+        return array_values(array_filter($entries, static function (MemoryEntry $e) use ($q): bool {
+            $haystack = implode("\n", [
+                $e->getTitle(), (string) $e->getDescription(), (string) $e->getPlace(),
+                ...$e->getTags(), ...$e->getPeople(),
+            ]);
+
+            return str_contains(mb_strtolower($haystack), $q);
+        }));
+    }
 }

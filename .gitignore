@@ -53,3 +53,10 @@ docker-compose.override.yml
 **/build/
 **/*.min.js
 **/*.min.css
+### === Uploaded pictures and local backups === ###
+Backend-Core-Memory/public/uploads/
+Backend-Core-Memory/var/backups/
+Backend-Core-Memory/var/test_uploads/
+Backend-Core-Memory/var/test_backups/
+Backend-Core-Memory/var/*.db
+Backend-Core-Memory/.phpunit.cache/

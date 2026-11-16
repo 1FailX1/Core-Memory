@@ -16,28 +16,26 @@ class MemoryTypeRepository extends ServiceEntityRepository
         parent::__construct($registry, MemoryType::class);
     }
 
-    //    /**
-    //     * @return MemoryType[] Returns an array of MemoryType objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('m')
-    //            ->andWhere('m.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('m.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
+    /** @return list<MemoryType> */
+    public function findOrdered(): array
+    {
+        return $this->findBy([], ['position' => 'ASC', 'id' => 'ASC']);
+    }
 
-    //    public function findOneBySomeField($value): ?MemoryType
-    //    {
-    //        return $this->createQueryBuilder('m')
-    //            ->andWhere('m.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
+    public function findOneByNameInsensitive(string $name): ?MemoryType
+    {
+        return $this->createQueryBuilder('t')
+            ->andWhere('LOWER(t.name) = :name')
+            ->setParameter('name', mb_strtolower(trim($name)))
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    public function nextPosition(): int
+    {
+        $max = $this->createQueryBuilder('t')->select('MAX(t.position)')->getQuery()->getSingleScalarResult();
+
+        return null === $max ? 0 : ((int) $max) + 1;
+    }
 }

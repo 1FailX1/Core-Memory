@@ -5,59 +5,74 @@ namespace App\Entity;
 use App\Repository\MemoryEntryRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity(repositoryClass: MemoryEntryRepository::class)]
+#[ORM\Index(name: 'idx_memory_entry_date_start', columns: ['date_start'])]
 class MemoryEntry
 {
+    /** How exactly the start date is known. Fuzzy dates store the first day of their span. */
+    public const PRECISIONS = ['day', 'month', 'season', 'year'];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['memory:read'])]
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups(['memory:read'])]
-    private ?string $title = null;
+    private string $title = '';
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
-    #[Groups(['memory:read'])]
     private ?string $description = null;
 
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
-    #[Groups(['memory:read'])]
-    private ?string $image = null;
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $dateStart = null;
 
-    #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
-    #[Groups(['memory:read'])]
-    private ?\DateTime $date_start = null;
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $dateEnd = null;
 
-    #[ORM\Column(type: Types::DATE_MUTABLE, nullable: true)]
-    #[Groups(['memory:read'])]
-    private ?\DateTime $date_end = null;
-
-    #[ORM\Column]
-    #[Groups(['memory:read'])]
-    private ?\DateTimeImmutable $created_at = null;
-
-    #[ORM\Column]
-    #[Groups(['memory:read'])]
-    private ?\DateTimeImmutable $updated_at = null;
-
-    #[ORM\ManyToOne(inversedBy: 'memoryEntries')]
-    #[Groups(['memory:read'])]
-    private ?MemoryType $MemoryType = null;
+    #[ORM\Column(length: 10, options: ['default' => 'day'])]
+    private string $datePrecision = 'day';
 
     #[ORM\Column(length: 255, nullable: true)]
-    #[Groups(['memory:read'])]
     private ?string $color = null;
+
+    /** @var list<string> */
+    #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
+    private array $tags = [];
+
+    /** @var list<string> */
+    #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
+    private array $people = [];
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $place = null;
+
+    /** @var list<string> Stored file names inside the upload directory. */
+    #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
+    private array $images = [];
+
+    #[ORM\Column]
+    private \DateTimeImmutable $createdAt;
+
+    #[ORM\Column]
+    private \DateTimeImmutable $updatedAt;
+
+    #[ORM\ManyToOne(inversedBy: 'memoryEntries')]
+    #[ORM\JoinColumn(name: 'memory_type_id')]
+    private ?MemoryType $type = null;
+
+    public function __construct()
+    {
+        $this->createdAt = new \DateTimeImmutable();
+        $this->updatedAt = new \DateTimeImmutable();
+    }
 
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    public function getTitle(): ?string
+    public function getTitle(): string
     {
         return $this->title;
     }
@@ -81,74 +96,38 @@ class MemoryEntry
         return $this;
     }
 
-    public function getImage(): ?string
+    public function getDateStart(): ?\DateTimeImmutable
     {
-        return $this->image;
+        return $this->dateStart;
     }
 
-    public function setImage(?string $image): static
+    public function setDateStart(?\DateTimeImmutable $dateStart): static
     {
-        $this->image = $image;
+        $this->dateStart = $dateStart;
 
         return $this;
     }
 
-    public function getDateStart(): ?\DateTime
+    public function getDateEnd(): ?\DateTimeImmutable
     {
-        return $this->date_start;
+        return $this->dateEnd;
     }
 
-    public function setDateStart(?\DateTime $date_start): static
+    public function setDateEnd(?\DateTimeImmutable $dateEnd): static
     {
-        $this->date_start = $date_start;
+        $this->dateEnd = $dateEnd;
 
         return $this;
     }
 
-    public function getDateEnd(): ?\DateTime
+    public function getDatePrecision(): string
     {
-        return $this->date_end;
+        return $this->datePrecision;
     }
 
-    public function setDateEnd(?\DateTime $date_end): static
+    public function setDatePrecision(string $datePrecision): static
     {
-        $this->date_end = $date_end;
-
-        return $this;
-    }
-
-    public function getCreatedAt(): ?\DateTimeImmutable
-    {
-        return $this->created_at;
-    }
-
-    public function setCreatedAt(\DateTimeImmutable $created_at): static
-    {
-        $this->created_at = $created_at;
-
-        return $this;
-    }
-
-    public function getUpdatedAt(): ?\DateTimeImmutable
-    {
-        return $this->updated_at;
-    }
-
-    public function setUpdatedAt(\DateTimeImmutable $updated_at): static
-    {
-        $this->updated_at = $updated_at;
-
-        return $this;
-    }
-
-    public function getMemoryType(): ?MemoryType
-    {
-        return $this->MemoryType;
-    }
-
-    public function setMemoryType(?MemoryType $MemoryType): static
-    {
-        $this->MemoryType = $MemoryType;
+        $this->datePrecision = $datePrecision;
 
         return $this;
     }
@@ -161,6 +140,89 @@ class MemoryEntry
     public function setColor(?string $color): static
     {
         $this->color = $color;
+
+        return $this;
+    }
+
+    /** @return list<string> */
+    public function getTags(): array
+    {
+        return $this->tags;
+    }
+
+    /** @param list<string> $tags */
+    public function setTags(array $tags): static
+    {
+        $this->tags = array_values($tags);
+
+        return $this;
+    }
+
+    /** @return list<string> */
+    public function getPeople(): array
+    {
+        return $this->people;
+    }
+
+    /** @param list<string> $people */
+    public function setPeople(array $people): static
+    {
+        $this->people = array_values($people);
+
+        return $this;
+    }
+
+    public function getPlace(): ?string
+    {
+        return $this->place;
+    }
+
+    public function setPlace(?string $place): static
+    {
+        $this->place = $place;
+
+        return $this;
+    }
+
+    /** @return list<string> */
+    public function getImages(): array
+    {
+        return $this->images;
+    }
+
+    /** @param list<string> $images */
+    public function setImages(array $images): static
+    {
+        $this->images = array_values($images);
+
+        return $this;
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function getUpdatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+
+    public function touch(): static
+    {
+        $this->updatedAt = new \DateTimeImmutable();
+
+        return $this;
+    }
+
+    public function getType(): ?MemoryType
+    {
+        return $this->type;
+    }
+
+    public function setType(?MemoryType $type): static
+    {
+        $this->type = $type;
 
         return $this;
     }
