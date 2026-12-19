@@ -1,0 +1,15 @@
+.git
+**/.idea
+**/.vscode
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/*.local
+Backend-Core-Memory/vendor
+Backend-Core-Memory/var
+Backend-Core-Memory/public/uploads
+Backend-Core-Memory/public/bundles
+Backend-Core-Memory/tests
+Backend-Core-Memory/.phpunit.cache
+Backend-Core-Memory/compose*.yaml
