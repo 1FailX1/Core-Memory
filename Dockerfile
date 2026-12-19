@@ -9,9 +9,9 @@ RUN npm run build
 # --- 2. Symfony API + built frontend, served by one Apache ---
 FROM php:8.4-apache
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends unzip \
+    && apt-get install -y --no-install-recommends unzip libpq-dev postgresql-client-17 \
     && rm -rf /var/lib/apt/lists/* \
-    && docker-php-ext-install opcache \
+    && docker-php-ext-install opcache pdo_pgsql \
     && a2enmod rewrite
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
@@ -19,7 +19,6 @@ ENV APP_ENV=prod \
     APP_DEBUG=0 \
     APP_SHARE_DIR=var/share \
     DEFAULT_URI=http://localhost \
-    DATABASE_URL=sqlite:////data/core-memory.db \
     MESSENGER_TRANSPORT_DSN=doctrine://default?auto_setup=0 \
     MAILER_DSN=null://null \
     CORS_ALLOW_ORIGIN='^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$'
@@ -34,13 +33,14 @@ COPY docker/php.ini /usr/local/etc/php/conf.d/core-memory.ini
 COPY docker/entrypoint.sh /usr/local/bin/core-memory-entrypoint
 
 # Symfony insists on a .env file; the real values are the ENV lines above.
-# Everything that must survive a rebuild lives in /data, so link the app's folders there.
+# Pictures and backups must survive a rebuild, so link their folders to /data.
+# The cache is built for PostgreSQL 17 without connecting; compose.yaml sets the real DATABASE_URL.
 RUN touch .env \
     && COMPOSER_ALLOW_SUPERUSER=1 composer dump-autoload --no-dev --classmap-authoritative --no-scripts \
     && mkdir -p var /data \
     && ln -s /data/uploads public/uploads \
     && ln -s /data/backups var/backups \
-    && APP_SECRET=build php bin/console cache:warmup \
+    && APP_SECRET=build DATABASE_URL='postgresql://build@build/build?serverVersion=17' php bin/console cache:warmup \
     && chown -R www-data:www-data var /data
 
 VOLUME /data

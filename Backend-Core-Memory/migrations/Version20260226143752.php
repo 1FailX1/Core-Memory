@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DoctrineMigrations;
 
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
@@ -19,6 +20,8 @@ final class Version20260226143752 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        $this->skipIf(!$this->connection->getDatabasePlatform() instanceof SQLitePlatform, 'SQLite only; PostgreSQL starts from Version20261219170000.');
+
         // this up() migration is auto-generated, please modify it to your needs
         $this->addSql('CREATE TABLE memory_entry (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, title VARCHAR(255) NOT NULL, description CLOB DEFAULT NULL, image CLOB DEFAULT NULL, date_start DATETIME DEFAULT NULL, date_end DATETIME DEFAULT NULL, created_at DATETIME NOT NULL, updated_at DATETIME DEFAULT NULL, memory_type_id INTEGER DEFAULT NULL, CONSTRAINT FK_CC36831CF60B724C FOREIGN KEY (memory_type_id) REFERENCES memory_type (id) NOT DEFERRABLE INITIALLY IMMEDIATE)');
         $this->addSql('CREATE INDEX IDX_CC36831CF60B724C ON memory_entry (memory_type_id)');
@@ -29,6 +32,8 @@ final class Version20260226143752 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
+        $this->skipIf(!$this->connection->getDatabasePlatform() instanceof SQLitePlatform, 'SQLite only; PostgreSQL starts from Version20261219170000.');
+
         // this down() migration is auto-generated, please modify it to your needs
         $this->addSql('DROP TABLE memory_entry');
         $this->addSql('DROP TABLE memory_type');

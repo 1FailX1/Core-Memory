@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DoctrineMigrations;
 
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
@@ -19,6 +20,8 @@ final class Version20261116182510 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
+        $this->skipIf(!$this->connection->getDatabasePlatform() instanceof SQLitePlatform, 'SQLite only; PostgreSQL starts from Version20261219170000.');
+
         // this up() migration is auto-generated, please modify it to your needs
         $this->addSql('CREATE TABLE app_setting (setting_key VARCHAR(64) NOT NULL, setting_value CLOB DEFAULT NULL, PRIMARY KEY (setting_key))');
         $this->addSql('CREATE TEMPORARY TABLE __temp__memory_entry AS SELECT id, title, description, date_start, date_end, created_at, updated_at, memory_type_id, color FROM memory_entry');
@@ -61,6 +64,8 @@ final class Version20261116182510 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
+        $this->skipIf(!$this->connection->getDatabasePlatform() instanceof SQLitePlatform, 'SQLite only; PostgreSQL starts from Version20261219170000.');
+
         // this down() migration is auto-generated, please modify it to your needs
         $this->addSql('DROP TABLE app_setting');
         $this->addSql('CREATE TEMPORARY TABLE __temp__memory_entry AS SELECT id, title, description, date_start, date_end, color, created_at, updated_at, memory_type_id FROM memory_entry');
