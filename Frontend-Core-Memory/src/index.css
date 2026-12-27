@@ -817,6 +817,10 @@ button.tag:hover {
   flex: 1;
   min-height: 0;
   display: flex;
+  position: relative;
+  /* clip, not hidden: a hidden box can still be scrolled by the browser, and focusing the
+     form's title while the panel is still sliding in would scroll the whole timeline left. */
+  overflow: clip;
 }
 .stage-wrap {
   flex: 1;
@@ -1449,21 +1453,24 @@ button.tag:hover {
 /* ============================================================
    Side panel
    ============================================================ */
+/* The panel floats over the stage instead of taking space from it, so opening it
+   slides it in from the right edge without resizing (and shifting) the timeline. */
 .panel {
-  width: 430px;
-  flex: none;
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(430px, 100%);
   display: flex;
   flex-direction: column;
   min-height: 0;
   border-left: 1px solid var(--line);
   background: var(--surface);
-  animation: panel-in 0.18s ease-out;
+  box-shadow: var(--shadow-lg);
+  animation: panel-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
   z-index: 15;
 }
 @keyframes panel-in {
   from {
-    opacity: 0;
-    transform: translateX(16px);
+    transform: translateX(100%);
   }
 }
 .panel-form {
