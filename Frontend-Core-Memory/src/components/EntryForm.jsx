@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Icon from "./Icon.jsx";
 import Shape from "./Shape.jsx";
 import { ColorField, Field, ImagePicker, TagInput } from "./fields.jsx";
 import { useStore, useToast } from "../state/contexts.js";
-import { typeColor } from "../lib/colors.js";
+import { typeColor, validColor } from "../lib/colors.js";
 import {
-  SEASONS, monthLong, normalizeToPrecision, parseDay, seasonOf, toDayString, today,
+  DAY, SEASONS, formatDay, formatFuzzy, monthLong, normalizeToPrecision, parseDay, seasonOf, spanEnd, toDayString, today,
 } from "../lib/dates.js";
 
 const PRECISION_LABELS = { day: "Exact day", month: "Month", season: "Season", year: "Year" };
@@ -74,7 +74,7 @@ function FuzzyDateInput({ value, precision, onChange }) {
 }
 
 /** Create or edit a memory. `entry` is the existing one, or null with a `draft` of prefilled fields. */
-export default function EntryForm({ entry, draft, onCancel, onSaved, onDelete }) {
+export default function EntryForm({ entry, draft, onCancel, onSaved, onDelete, onPreview }) {
   const { types, typesById, entries, saveEntry } = useStore();
   const toast = useToast();
 
@@ -98,6 +98,30 @@ export default function EntryForm({ entry, draft, onCancel, onSaved, onDelete })
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: typeof value === "function" ? value(f[key]) : value }));
   const type = typesById.get(form.typeId) ?? types[0];
   const isSpan = type && type.kind !== "event";
+
+  // Tell the timeline which day or period is being edited, so it can mark it while the form is open.
+  const previewColor = validColor(form.color) ?? (type ? typeColor(type) : null);
+  useEffect(() => {
+    if (!onPreview) return;
+    const startDate = parseDay(form.dateStart);
+    if (!startDate) {
+      onPreview(null);
+      return;
+    }
+    const start = startDate.getTime();
+    let end;
+    let label;
+    if (isSpan) {
+      const endDate = parseDay(form.dateEnd);
+      end = endDate && endDate >= startDate ? endDate.getTime() + DAY : Math.max(today().getTime() + DAY, start + DAY);
+      label = `${formatDay(startDate)} – ${endDate && endDate >= startDate ? formatDay(endDate) : "present"}`;
+    } else {
+      end = spanEnd(startDate, form.datePrecision).getTime();
+      label = formatFuzzy(startDate, form.datePrecision);
+    }
+    onPreview({ start, end, label, color: previewColor });
+  }, [onPreview, form.dateStart, form.dateEnd, form.datePrecision, isSpan, previewColor]);
+  useEffect(() => () => onPreview?.(null), [onPreview]);
 
   const knownTags = useMemo(() => [...new Set(entries.flatMap((e) => e.tags))].sort(), [entries]);
   const knownPeople = useMemo(() => [...new Set(entries.flatMap((e) => e.people))].sort(), [entries]);

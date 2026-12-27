@@ -36,6 +36,8 @@ function Shell() {
   /** null, { id } to edit an existing memory, or { draft } to create one. */
   const [editor, setEditor] = useState(null);
   const [dialog, setDialog] = useState(null);
+  /** The day or period the open form describes, marked on the timeline: { start, end, label, color }. */
+  const [editPreview, setEditPreview] = useState(null);
   const [timelinePos, setTimelinePos] = useState(initial.timeline);
   const [themeSetting, setTheme, theme] = useTheme();
   const timelineRef = useRef(null);
@@ -281,6 +283,7 @@ function Shell() {
               initialView={initial.timeline}
               onViewChange={setTimelinePos}
               hasFilters={hasFilters}
+              preview={editor ? editPreview : null}
             />
             <p className="stage-hint">
               Scroll to zoom · drag to pan · double-click to add a memory · <kbd>Shift</kbd>-drag to draw a period ·
@@ -316,6 +319,7 @@ function Shell() {
                   setSelectedId(saved.id);
                 }}
                 onDelete={deleteSelected}
+                onPreview={setEditPreview}
               />
             ) : (
               <DetailPanel

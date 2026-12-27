@@ -78,6 +78,7 @@ export default function Timeline({
   initialView,
   onViewChange,
   hasFilters,
+  preview,
 }) {
   const stageRef = useRef(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -653,6 +654,41 @@ export default function Timeline({
             }}
           />
         )}
+
+        {/* the day or period being added or edited in the side panel */}
+        {preview &&
+          (() => {
+            const x1 = X(preview.start);
+            const x2 = X(preview.end);
+            const left = Math.max(x1, -4);
+            const right = Math.min(x2, width + 4);
+            const offLeft = x2 < 0;
+            const offRight = x1 > width;
+            const label = `${offLeft ? "← " : ""}${preview.label}${offRight ? " →" : ""}`;
+            const pillX = offLeft ? 8 : offRight ? width - 8 : Math.min(Math.max((left + right) / 2, 8), width - 8);
+            const pillShift = offLeft ? "0%" : offRight ? "-100%" : pillX <= 8 ? "0%" : pillX >= width - 8 ? "-100%" : "-50%";
+            return (
+              <>
+                {!offLeft && !offRight && (
+                  <div
+                    className="tl-preview"
+                    style={{
+                      "--c": preview.color ?? "var(--accent)",
+                      transform: `translate3d(${left}px,0,0)`,
+                      width: Math.max(2, right - left),
+                      height: geo.tickTop,
+                    }}
+                  />
+                )}
+                <span
+                  className="tl-preview-label"
+                  style={{ "--c": preview.color ?? "var(--accent)", transform: `translate3d(${pillX}px,0,0) translateX(${pillShift})` }}
+                >
+                  {label}
+                </span>
+              </>
+            );
+          })()}
 
         {/* hover card */}
         {hover && !drag && !clusterMenu && (hovered || hoveredCluster) && (

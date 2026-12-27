@@ -1197,6 +1197,40 @@ button.tag:hover {
   z-index: 5;
 }
 
+/* The memory being added or edited: its day, fuzzy span or period, in its own colour. */
+.tl-preview {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-width: 2px;
+  background: color-mix(in oklab, var(--c) 18%, transparent);
+  border-inline: 2px solid var(--c);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--c) 25%, transparent);
+  pointer-events: none;
+  z-index: 4;
+  animation: preview-pulse 1.8s ease-in-out infinite;
+}
+@keyframes preview-pulse {
+  50% {
+    background: color-mix(in oklab, var(--c) 8%, transparent);
+  }
+}
+.tl-preview-label {
+  position: absolute;
+  top: 34px;
+  left: 0;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--c);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 8;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.25);
+}
+
 .tl-hairline {
   width: 0;
   border-left: 1px dashed color-mix(in oklab, var(--ink) 38%, transparent);
